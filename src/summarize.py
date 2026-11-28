@@ -2,6 +2,7 @@
 dá o escore máximo (Eq. 16) nas janelas de teste com alarme.
 
     py -m src.summarize        # lê runs/ae_<preset>_s<seed>/, grava runs/summary.json
+                               # e results/ablation_seeds.csv (uma linha por preset × seed × limiar)
 """
 from __future__ import annotations
 
@@ -47,7 +48,7 @@ def main():
         for thr in ("rm", "qoffline"):
             for k in KEYS:
                 v = np.array([m[thr][k] for m in ms])
-                row[f"{thr}_{k}"] = (float(v.mean()), float(v.std()))
+                row[f"{thr}_{k}"] = (float(v.mean()), float(v.std(ddof=1)))   # desvio amostral entre seeds
             lat = np.array([[np.nan if x is None else x for x in m[thr]["latency_ev"]] for m in ms], float)
             row[f"{thr}_latency_ev"] = np.nanmean(lat, 0).round(0).tolist()
             row[f"{thr}_detected"] = [m[thr]["detected"] for m in ms]
@@ -68,6 +69,29 @@ def main():
         print(f"  {p:9s} {r['argmax_alarms']}")
     with open(ROOT / "runs" / "summary.json", "w") as fh:
         json.dump(summary, fh, indent=1)
+    seeds_table()
+
+
+def seeds_table():
+    """Tabela por seed, versionada em results/, para a comparação pareada entre presets."""
+    import pandas as pd
+    rows = []
+    for r in sorted((ROOT / "runs").glob("ae_*_s*")):
+        cfg = yaml.safe_load(open(r / "config.yaml"))
+        h = np.load(r / "history.npz")
+        for thr, m in json.load(open(r / "metrics.json")).items():
+            rows.append({
+                "preset": cfg["preset"], "seed": cfg["seed"], "threshold": thr, "tau": m["tau"],
+                **{k: m[k] for k in (*KEYS, "detected")},
+                **{f"lat_ev_p{i}": v for i, v in enumerate(m["latency_ev"])},
+                "fa_val": float((np.load(r / "scores_val.npy") > m["tau"]).mean()),
+                "val_total_final": float(h["val_total"][-1]),
+                "git_commit": cfg["git_commit"], "git_dirty": cfg["git_dirty"],
+            })
+    out = ROOT / "results" / "ablation_seeds.csv"
+    out.parent.mkdir(exist_ok=True)
+    pd.DataFrame(rows).sort_values(["preset", "seed", "threshold"]).to_csv(out, index=False, float_format="%.6g")
+    print(f"\n{len(rows)} linhas em {out.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":
