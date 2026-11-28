@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 from pathlib import Path
 
 import mlflow
@@ -56,7 +57,14 @@ def _flat(m: dict, prefix: str) -> dict:
     return out
 
 
+def git_version() -> dict:
+    """Commit do código e se havia mudança não commitada em src/ (o resultado fica ligado à versão)."""
+    git = lambda *a: subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    return {"git_commit": git("rev-parse", "HEAD"), "git_dirty": bool(git("status", "--porcelain", "src"))}
+
+
 def run(cfg: dict, name: str) -> dict:
+    cfg = {**cfg, **git_version()}
     torch.manual_seed(cfg["seed"])
     gen = torch.Generator().manual_seed(cfg["seed"])
     dev = torch.device(cfg["device"])

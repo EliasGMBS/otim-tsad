@@ -45,3 +45,14 @@ Registro de toda mudança no protocolo congelado. Formato: data — o quê — p
   max|r_c|.
 - 28/11 — MLflow em SQLite (`mlruns/mlflow.db`) em vez da pasta de arquivos: o MLflow 3.x recusa o
   backend de arquivos. Continua local e sem servidor.
+- 28/11 — ablações do AE com 10 seeds (0–9) em vez de 3, todas reportadas, sem escolher as melhores.
+  Motivo: com 3 seeds a variação entre seeds (MCC do completo 0,941 / 0,722 / 0,954) é maior que a
+  diferença entre presets. Seed não é hiperparâmetro e não favorece nenhum preset; a decisão foi
+  tomada depois de ver o teste das 3 primeiras seeds, por isso fica registrada aqui antes de rodar.
+  A mesma seed dá a mesma inicialização e a mesma ordem de lotes em todos os presets, então a
+  comparação entre presets é pareada por seed (Wilcoxon ou bootstrap pareado, com a Pessoa C).
+  Métrica principal da ablação: AUC-ROC (mede o escore sem depender de onde o limiar cai); MCC,
+  falso alarme, detecção e latência vão junto. Nenhum critério de seleção ou descarte de seeds
+  (inclusive pela ℒ_total de validação) é aplicado a estes resultados.
+- 28/11 — cada run grava em config.yaml o commit do código (`git_commit`) e se `src/` tinha
+  mudança não commitada (`git_dirty`).
