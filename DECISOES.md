@@ -3,7 +3,7 @@
 Registro de toda mudança no protocolo congelado. Formato: data — quem — o quê — por quê.
 
 - 27/11 — A — eventos sem cluster ficam NaN por evento; nas janelas entram só em frac_no_cluster
-  e mean_n_clusters — evita zeros artificiais nas médias (diferente do notebook da Laura).
+  e mean_n_clusters — evita zeros artificiais nas médias.
 - 27/11 — A — eventos rotulados com eventNumber < 80000 são removidos do treino/validação (o script avisa).
 - 27/11 — A — janelas não atravessam o corte treino/validação/teste; podem atravessar lacunas de
   eventNumber (blocos faltantes abaixo de 65500), pois a ordem é só por eventNumber.
