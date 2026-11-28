@@ -1,0 +1,16 @@
+name: otim-tsad
+channels: [conda-forge, pytorch, nvidia]
+dependencies:
+  - python=3.9
+  - numpy
+  - pandas
+  - scipy
+  - scikit-learn
+  - matplotlib
+  - pyyaml
+  - mlflow
+  - pip
+  - pip:
+      - uproot>=5
+      - awkward>=2
+      - torch

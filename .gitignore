@@ -1,0 +1,14 @@
+# dados brutos e saídas grandes ficam fora do git
+*.root
+*.out
+*.log
+data/*/events_labeled.csv
+runs/*
+!runs/.gitkeep
+mlruns/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+diag/diag_dup.py
+diag/checa_csv.py
+diag/checa_flag.py
