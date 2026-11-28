@@ -9,7 +9,10 @@ simulados com o Lorenzetti Showers. Cenário: células mortas (`deadcells`).
 
     conda env create -f environment.yml && conda activate otim-tsad
 
-(ou um ambiente com Python ≥ 3.9, numpy, pandas, scipy, scikit-learn, uproot ≥ 5, awkward ≥ 2 e torch)
+(ou um ambiente com Python ≥ 3.9, numpy, pandas, scipy, scikit-learn, uproot ≥ 5, awkward ≥ 2, torch, mlflow ≥ 3 e pyyaml)
+
+O MLflow é local, sem servidor, com backend SQLite em `mlruns/mlflow.db` (o MLflow 3.x recusa o
+backend de arquivos). Para ver as runs: `mlflow ui --backend-store-uri sqlite:///mlruns/mlflow.db`.
 
 ## Dados
 
@@ -67,6 +70,14 @@ Ou em Python:
     from src.evaluate import load_split, evaluate
     d = load_split("data/deadcells")
     m = evaluate(scores, alarms, d["y_state"], d["clean"], d["periods"], step=d["step"])
+
+## Treinar o autoencoder
+
+    py -m src.train --preset full --seed 0     # presets: mse, rec, rec_disp, full -> runs/ae_<preset>_s<seed>/
+    py -m src.summarize                         # média ± desvio por preset -> runs/summary.json
+    py tests/test_losses.py && py tests/test_train.py
+
+(`python` no lugar de `py` fora do Windows.)
 
 ## Estrutura
 

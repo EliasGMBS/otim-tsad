@@ -8,7 +8,7 @@ dependencies:
   - scikit-learn
   - matplotlib
   - pyyaml
-  - mlflow
+  - mlflow>=3
   - pip
   - pip:
       - uproot>=5
