@@ -1,6 +1,6 @@
 # otim-tsad — Função objetivo com incerteza para detecção de defeitos em calorímetros
 
-Trabalho final de PPGEE0016 (Otimização, Prof. Edmar, UFBA). Um autoencoder treinado só com
+Um autoencoder treinado só com
 dados normais, com perda de reconstrução com variância aprendida, consistência média–dispersão
 e termo calorimétrico, e limiar ajustado por Robbins–Monro, aplicado a janelas de eventos
 simulados com o Lorenzetti Showers. Cenário: células mortas (`deadcells`).
