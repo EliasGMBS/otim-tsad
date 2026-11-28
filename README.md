@@ -45,7 +45,7 @@ Resultado esperado do último comando:
     weta2_wmean      FA 0.007 | det 0.499 | períodos 4/4 | lat(ev) [157, 99, 59, 70] | MCC 0.540 | AUC 0.950
     eratio_wmean     FA 0.002 | det 0.275 | períodos 4/4 | lat(ev) [427, 159, 589, 110] | MCC 0.373 | AUC 0.874
 
-## Protocolo (congelado)
+## Protocolo
 
 - Treino: eventNumber < 80000, só normais; validação: últimos 10% do treino; teste: eventNumber ≥ 80000.
 - Duplicatas removidas; eventos que só existem no arquivo grande (`jets.AOD.120.root`) ficam fora,
