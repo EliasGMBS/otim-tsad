@@ -71,7 +71,7 @@ Ou em Python:
 ## Estrutura
 
     scripts/   extract_aod.py, labels_from_log.py, build_windows.py, download_aod.sh
-    src/       evaluate.py (e, pelas Pessoas B e C, losses.py, model.py, train.py, baselines.py, pca_spe.py)
+    src/       evaluate.py, losses.py, model.py, train.py, baselines.py, pca_spe.py
     diag/      verificações (checa_root.py, sanity.py, ...)
     data/      dados derivados por cenário
     configs/  runs/  paper/  slides/
