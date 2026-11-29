@@ -79,6 +79,12 @@ Ou em Python:
 
 (`python` no lugar de `py` fora do Windows.)
 
+## Baselines, análise das ablações e figuras
+
+    python -m src.baselines        # feature única, CUSUM e PCA (SPE/T²) -> runs/bl_*/ e results/baselines.csv
+    python -m src.ablation_stats   # testes pareados por seed -> results/ablation_stats.csv, results/ae_vs_baselines.csv
+    python -m src.figures          # figuras do artigo -> paper/figs/
+
 ## Estrutura
 
     scripts/   extract_aod.py, labels_from_log.py, build_windows.py, download_aod.sh
