@@ -56,3 +56,20 @@ Registro de toda mudança no protocolo congelado. Formato: data — o quê — p
   (inclusive pela ℒ_total de validação) é aplicado a estes resultados.
 - 28/11 — cada run grava em config.yaml o commit do código (`git_commit`) e se `src/` tinha
   mudança não commitada (`git_dirty`).
+- 29/11 — baselines estatísticos (`src/baselines.py`), fixados antes de rodar no teste:
+  - feature única (`frac_no_cluster` para cima; `e_wmean`, `weta2_wmean`, `eratio_wmean` para baixo),
+    na escala física, limiar = quantil 0,99 da validação;
+  - CUSUM unilateral para baixo no `e_wmean`, sobre a sequência de janelas: x padronizado com média e
+    desvio do treino, Sₜ = min(teto, max(0, Sₜ₋₁ − xₜ − k)), k = 0,125. O limiar h é o quantil 0,99 de
+    S na validação calculado sem teto; no teste usa-se teto = 1,2h (sem teto a estatística não volta a
+    zero depois de um período e o falso alarme explode). Escore para a AUC = Sₜ com teto.
+- 29/11 — PCA com SPE e T², no mesmo espaço do AE (`model_space` + `fit_scaler` de `src/losses.py`):
+  número de componentes = menor k com variância explicada acumulada ≥ 95% no treino; limiares no
+  quantil 0,99 da validação para SPE e para T² separados; versão combinada (alarme se SPE ou T²)
+  com cada limiar no quantil 0,995 da validação, para o falso alarme somado ficar perto de 1%.
+- 29/11 — análise estatística das ablações (`src/ablation_stats.py`), definida antes de rodar:
+  família principal de 3 comparações sequenciais na AUC-ROC (limiar não entra), pareadas por seed:
+  ℒ_rec − MSE (variância aprendida), ℒ_rec+ℒ_disp − ℒ_rec (ℒ_disp), completo − ℒ_rec+ℒ_disp (ℒ_calo).
+  Wilcoxon pareado bicaudal com correção de Holm nas 3; IC de 95% da diferença média por bootstrap
+  pareado (10.000 reamostragens, semente 0). MCC, falso alarme e detecção são reportados como
+  exploratórios, sem correção. AE × ocupação: fração de seeds em que o AE fica abaixo do baseline.
