@@ -74,7 +74,8 @@ Ou em Python:
 ## Treinar o autoencoder
 
     py -m src.train --preset full --seed 0     # presets: mse, rec, rec_disp, full -> runs/ae_<preset>_s<seed>/
-    py -m src.summarize                         # média ± desvio por preset -> runs/summary.json
+    py -m src.summarize                         # média ± desvio por preset -> runs/summary.json; em results/:
+                                                # ablation_seeds.csv, argmax_features.csv, monitoring_*.csv
     py tests/test_losses.py && py tests/test_train.py
 
 (`python` no lugar de `py` fora do Windows.)

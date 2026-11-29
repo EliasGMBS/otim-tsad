@@ -5,6 +5,9 @@
 fig_series     linha do tempo do teste: fração sem cluster, e_wmean e T² da PCA, com os períodos de
                defeito sombreados e o limiar tirado da validação
 fig_ablation   AUC-ROC por seed nos 4 presets (linhas pareadas), média e baselines de referência
+fig_monitoring monitoramento sem rótulos (Seção 2.3) do AE completo: σⱼ² por época, τ do Robbins–Monro
+               e taxa de excedência na validação. Lê results/monitoring_*.csv (gerados por
+               src.summarize a partir do history.npz e do tau_trace.npy das runs)
 """
 from __future__ import annotations
 
@@ -115,10 +118,72 @@ def fig_ablation():
     save(fig, "fig_ablation")
 
 
+def fig_monitoring(q=0.99, s_clamp=6.0):
+    ep = pd.read_csv(ROOT / "results" / "monitoring_epochs.csv")
+    tr = pd.read_csv(ROOT / "results" / "monitoring_tau_trace.csv")
+    seeds, colors = sorted(ep.seed.unique()), (BLUE, ORANGE)
+    ep["x"] = ep.epoch + 1                       # épocas concluídas, mesma escala do tau_trace
+    cal0 = tr.epoch.min() - tr.step.min() / tr.n_val.iloc[0]   # início da calibração
+    s_cols = [c for c in ep if c.startswith("s_") and not c[2:].startswith("k")]
+
+    fig = plt.figure(figsize=(COL_W, 4.4))
+    gs = fig.add_gridspec(3, 1, height_ratios=(1.3, 1, 1), hspace=0.75)
+    ax_s = fig.add_subplot(gs[0])
+    ax_t = fig.add_subplot(gs[1])
+    ax_e = fig.add_subplot(gs[2], sharex=ax_t)
+
+    # (a) σⱼ² = exp(sⱼ) da primeira seed; destaque para as features de ocupação
+    e0 = ep[ep.seed == seeds[0]]
+    hl = {"s_frac_no_cluster": (ORANGE, "frac_no_cluster"), "s_mean_n_clusters": (AQUA, "mean_n_clusters")}
+    ax_s.axvspan(cal0, e0.x.max(), color=SHADE, lw=0, zorder=0)
+    for c in s_cols:
+        color, label = hl.get(c, ("#b3b3b3", None))
+        ax_s.plot(e0.x, np.exp(e0[c]), color=color, lw=1.0 if label else 0.5, label=label, zorder=3 if label else 2)
+    ax_s.plot([], [], color="#b3b3b3", lw=0.5, label="demais features")
+    ax_s.axhline(np.exp(-s_clamp), color=INK2, lw=0.8, ls=":", zorder=1)
+    ax_s.text(e0.x.max(), np.exp(-s_clamp), "limite da projeção", va="bottom", ha="right", fontsize=6.5, color=INK2)
+    ax_s.set_yscale("log")
+    ax_s.set_xlim(0, e0.x.max())
+    ax_s.set_ylabel(r"$\sigma_j^2$")
+    ax_s.set_xlabel("época")
+    ax_s.legend(loc="lower center", bbox_to_anchor=(0.62, 0.2), frameon=False, handlelength=1.6)
+    ax_s.set_title(f"(a) variâncias aprendidas (seed {seeds[0]}; sombreado: calibração)", loc="left")
+
+    # (b) τ ao longo dos passos do Robbins–Monro; tracejado: quantil q offline da validação final
+    for s, color in zip(seeds, colors):
+        t = tr[tr.seed == s]
+        ax_t.plot(t.epoch, t.tau, color=color, lw=0.8, label=f"seed {s}")
+        ax_t.axhline(t.tau_qoffline.iloc[0], color=color, lw=0.8, ls="--")
+    ax_t.plot([], [], color=INK2, lw=0.8, ls="--", label=f"quantil {q:g} offline")
+    ax_t.set_ylabel(r"$\tau$")
+    ax_t.legend(loc="lower right", frameon=False, handlelength=1.6)
+    ax_t.set_title("(b) limiar de Robbins–Monro", loc="left")
+    plt.setp(ax_t.get_xticklabels(), visible=False)
+
+    # (c) excedência na validação ao fim de cada época de calibração, com faixa binomial de 95% em 1 − q
+    n_val = tr.n_val.iloc[0]
+    band = 1.96 * np.sqrt(q * (1 - q) / n_val)
+    ax_e.axhspan(100 * max(1 - q - band, 1e-4), 100 * (1 - q + band), color=SHADE, lw=0, zorder=0)
+    ax_e.axhline(100 * (1 - q), color=INK2, lw=0.8, ls="--", zorder=1)
+    for s, color in zip(seeds, colors):
+        e = ep[(ep.seed == s) & (ep.x > cal0)]
+        ax_e.plot(e.x, 100 * e.val_exceed, color=color, lw=0.8, marker="o", ms=2, zorder=2)
+    ax_e.set_yscale("log")
+    ax_e.set_yticks([0.5, 1, 2, 5, 10], ["0,5", "1", "2", "5", "10"])
+    ax_e.minorticks_off()
+    ax_e.set_ylabel("excedência (%)")
+    ax_e.set_xlabel("época")
+    ax_e.set_xlim(cal0, ep.x.max())
+    ax_e.set_title(rf"(c) excedência na validação ($n$ = {n_val}; faixa binomial 95%)", loc="left")
+    fig.align_ylabels([ax_s, ax_t, ax_e])
+    save(fig, "fig_monitoring")
+
+
 def main():
     d = load_split(str(ROOT / "data" / "deadcells"))
     fig_series(d)
     fig_ablation()
+    fig_monitoring()
 
 
 if __name__ == "__main__":

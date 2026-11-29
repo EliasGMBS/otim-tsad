@@ -82,3 +82,16 @@ Registro de toda mudança no protocolo congelado. Formato: data — o quê — p
   sem cluster não atualizam S, h = quantil 0,99 da validação lido nas posições das janelas, teto 1,2h,
   escore = S no último evento de cada janela de teste. Os dois aparecem em results/baselines.csv;
   o texto usa a versão por evento e cita a por janela como armadilha.
+- 29/11 — figura de monitoramento (`fig_monitoring`, Seção 2.3) e tabelas em results/: a figura usa
+  o AE completo nas seeds 0 e 1, as duas primeiras pelo número, sem olhar o resultado delas no teste.
+  As trajetórias dessas duas runs ficam em `results/monitoring_epochs.csv` (por época) e
+  `results/monitoring_tau_trace.csv` (passos do Robbins–Monro, 1 a cada 10), para a figura ser refeita
+  sem as runs. A contagem da feature do escore máximo nas janelas de teste com alarme (RM, 10 seeds
+  somadas) fica em `results/argmax_features.csv`.
+- 29/11 — observação, sem mudança: a projeção em [−6, 6] fica ativa no fim do treino. Em todas as 30
+  runs com variância aprendida (rec, rec_disp, full), 8 dos 20 sⱼ terminam em −6 (σⱼ² ≈ 0,0025). O
+  conjunto muda entre runs: `et_wmean` e `rhad_wstd` em 30 de 30, `mean_n_clusters` em 28, `e_wmean`
+  em 24, `frac_no_cluster` em 5. No full, os 6 s_k terminam em −6 em 9 das 10 seeds (5 de 6
+  na outra). O limite foi fixado antes das runs e não muda agora; o texto deve dizer que essas
+  variâncias ficam no limite da projeção e que o peso dessas features no escore (Eq. 16) é definido
+  pelo limite, não pelo ótimo σ² = MSE.
