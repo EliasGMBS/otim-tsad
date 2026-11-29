@@ -73,3 +73,12 @@ Registro de toda mudança no protocolo congelado. Formato: data — o quê — p
   Wilcoxon pareado bicaudal com correção de Holm nas 3; IC de 95% da diferença média por bootstrap
   pareado (10.000 reamostragens, semente 0). MCC, falso alarme e detecção são reportados como
   exploratórios, sem correção. AE × ocupação: fração de seeds em que o AE fica abaixo do baseline.
+- 29/11 — CUSUM refeito por evento, depois de ver o teste. A versão pré-registrada acima (sobre a
+  sequência de janelas) deu falso alarme de 56% no teste. A causa foi diagnosticada só com treino e
+  validação: janelas vizinhas têm autocorrelação 0,90 e a média do `e_wmean` na validação fica 0,18σ
+  abaixo da do treino, então com k = 0,125 S cresce sem parar já na validação (90% das janelas com
+  S > 0, h = 83). O k = 0,125 foi pensado para eventos quase independentes, como no protótipo. Versão
+  corrigida (`cusum_e_evento`): CUSUM na média por evento do e (padronizada com o treino), eventos
+  sem cluster não atualizam S, h = quantil 0,99 da validação lido nas posições das janelas, teto 1,2h,
+  escore = S no último evento de cada janela de teste. Os dois aparecem em results/baselines.csv;
+  o texto usa a versão por evento e cita a por janela como armadilha.

@@ -55,6 +55,44 @@ def cusum_down(x, k, cap=np.inf):
     return out
 
 
+def event_split(events_csv, split=80000, val_frac=0.10):
+    """Refaz o split por evento exatamente como o build_windows (mesma ordem e mesmos filtros)."""
+    df = pd.read_csv(events_csv).sort_values("eventNumber").drop_duplicates("eventNumber")
+    if "in_small" in df.columns:
+        df = df[df["in_small"].astype(bool)]
+    df = df.reset_index(drop=True)
+    tr_all = df[df.eventNumber < split].reset_index(drop=True)
+    n_val = int(round(len(tr_all) * val_frac))
+    return {"train": tr_all.iloc[: len(tr_all) - n_val], "val": tr_all.iloc[len(tr_all) - n_val:],
+            "test": df[df.eventNumber >= split].reset_index(drop=True)}
+
+
+def cusum_events(d, ev, var, k, q, cap_factor):
+    """CUSUM por evento (média por evento de `var`), lido no último evento de cada janela de teste.
+    Eventos sem cluster não atualizam S. h vem da validação, lido nas posições das janelas."""
+    col = f"{var}_mean"
+    m, sd = ev["train"][col].mean(), ev["train"][col].std()
+
+    def run(df, cap):
+        x = ((df[col] - m) / sd).to_numpy()
+        s, out = 0.0, np.empty(len(x))
+        for t, v in enumerate(x):
+            if np.isfinite(v):
+                s = min(cap, max(0.0, s - v - k))
+            out[t] = s
+        return out
+
+    # posições das janelas na validação: mesmo esquema do build_windows (fim em W-1, passo step)
+    W, step = d["W"], d["step"]
+    s_val = run(ev["val"], np.inf)[np.arange(W - 1, len(ev["val"]), step)]
+    h = float(np.quantile(s_val, q))
+    last = d["last_event_test"]
+    assert np.array_equal(ev["test"].eventNumber.to_numpy()[last], d["eventNumber_last_test"]), "split diferente"
+    s_test = run(ev["test"], cap_factor * h)[last]
+    return s_test, s_test > h, {"feature": col, "level": "evento", "k": k, "h": h, "cap": cap_factor * h,
+                                "train_mean": float(m), "train_std": float(sd)}
+
+
 def cusum(d, name, k, q, cap_factor):
     j = d["feature_names"].index(name)
     m, sd = d["X_train"][:, j].mean(), d["X_train"][:, j].std()
@@ -110,7 +148,9 @@ def main(argv=None):
 
     d = load_split(str(ROOT / a.data))
     res = {f"single_{n}": single_feature(d, n, s, a.q) for n, s in SINGLE}
-    res["cusum_e_wmean"] = cusum(d, "e_wmean", a.k, a.q, a.cap)
+    res["cusum_e_janela"] = cusum(d, "e_wmean", a.k, a.q, a.cap)
+    ev = event_split(ROOT / a.data / "events.csv")
+    res["cusum_e_evento"] = cusum_events(d, ev, "e", a.k, a.q, a.cap)
     res.update(pca(d, a.q, a.var))
 
     ver, rows = git_version(), []
