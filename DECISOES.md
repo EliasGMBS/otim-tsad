@@ -50,7 +50,7 @@ Registro de toda mudança no protocolo congelado. Formato: data — o quê — p
   diferença entre presets. Seed não é hiperparâmetro e não favorece nenhum preset; a decisão foi
   tomada depois de ver o teste das 3 primeiras seeds, por isso fica registrada aqui antes de rodar.
   A mesma seed dá a mesma inicialização e a mesma ordem de lotes em todos os presets, então a
-  comparação entre presets é pareada por seed (Wilcoxon ou bootstrap pareado, com a Pessoa C).
+  comparação entre presets é pareada por seed (Wilcoxon ou bootstrap pareado).
   Métrica principal da ablação: AUC-ROC (mede o escore sem depender de onde o limiar cai); MCC,
   falso alarme, detecção e latência vão junto. Nenhum critério de seleção ou descarte de seeds
   (inclusive pela ℒ_total de validação) é aplicado a estes resultados.
