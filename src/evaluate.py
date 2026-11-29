@@ -40,6 +40,7 @@ def load_split(data_dir: str) -> dict:
         "feature_names": list(z["feature_names"]),
         "y_state": z["y_state_test"].astype(bool), "clean": z["clean_test"].astype(bool),
         "periods": periods, "step": pj["params"]["step"], "W": pj["params"]["W"],
+        "last_event_test": z["last_event_test"], "eventNumber_last_test": z["eventNumber_last_test"],
     }
 
 

@@ -50,9 +50,35 @@ Registro de toda mudança no protocolo congelado. Formato: data — o quê — p
   diferença entre presets. Seed não é hiperparâmetro e não favorece nenhum preset; a decisão foi
   tomada depois de ver o teste das 3 primeiras seeds, por isso fica registrada aqui antes de rodar.
   A mesma seed dá a mesma inicialização e a mesma ordem de lotes em todos os presets, então a
-  comparação entre presets é pareada por seed (Wilcoxon ou bootstrap pareado, com a Pessoa C).
+  comparação entre presets é pareada por seed (Wilcoxon ou bootstrap pareado).
   Métrica principal da ablação: AUC-ROC (mede o escore sem depender de onde o limiar cai); MCC,
   falso alarme, detecção e latência vão junto. Nenhum critério de seleção ou descarte de seeds
   (inclusive pela ℒ_total de validação) é aplicado a estes resultados.
 - 28/11 — cada run grava em config.yaml o commit do código (`git_commit`) e se `src/` tinha
   mudança não commitada (`git_dirty`).
+- 29/11 — baselines estatísticos (`src/baselines.py`), fixados antes de rodar no teste:
+  - feature única (`frac_no_cluster` para cima; `e_wmean`, `weta2_wmean`, `eratio_wmean` para baixo),
+    na escala física, limiar = quantil 0,99 da validação;
+  - CUSUM unilateral para baixo no `e_wmean`, sobre a sequência de janelas: x padronizado com média e
+    desvio do treino, Sₜ = min(teto, max(0, Sₜ₋₁ − xₜ − k)), k = 0,125. O limiar h é o quantil 0,99 de
+    S na validação calculado sem teto; no teste usa-se teto = 1,2h (sem teto a estatística não volta a
+    zero depois de um período e o falso alarme explode). Escore para a AUC = Sₜ com teto.
+- 29/11 — PCA com SPE e T², no mesmo espaço do AE (`model_space` + `fit_scaler` de `src/losses.py`):
+  número de componentes = menor k com variância explicada acumulada ≥ 95% no treino; limiares no
+  quantil 0,99 da validação para SPE e para T² separados; versão combinada (alarme se SPE ou T²)
+  com cada limiar no quantil 0,995 da validação, para o falso alarme somado ficar perto de 1%.
+- 29/11 — análise estatística das ablações (`src/ablation_stats.py`), definida antes de rodar:
+  família principal de 3 comparações sequenciais na AUC-ROC (limiar não entra), pareadas por seed:
+  ℒ_rec − MSE (variância aprendida), ℒ_rec+ℒ_disp − ℒ_rec (ℒ_disp), completo − ℒ_rec+ℒ_disp (ℒ_calo).
+  Wilcoxon pareado bicaudal com correção de Holm nas 3; IC de 95% da diferença média por bootstrap
+  pareado (10.000 reamostragens, semente 0). MCC, falso alarme e detecção são reportados como
+  exploratórios, sem correção. AE × ocupação: fração de seeds em que o AE fica abaixo do baseline.
+- 29/11 — CUSUM refeito por evento, depois de ver o teste. A versão pré-registrada acima (sobre a
+  sequência de janelas) deu falso alarme de 56% no teste. A causa foi diagnosticada só com treino e
+  validação: janelas vizinhas têm autocorrelação 0,90 e a média do `e_wmean` na validação fica 0,18σ
+  abaixo da do treino, então com k = 0,125 S cresce sem parar já na validação (90% das janelas com
+  S > 0, h = 83). O k = 0,125 foi pensado para eventos quase independentes, como no protótipo. Versão
+  corrigida (`cusum_e_evento`): CUSUM na média por evento do e (padronizada com o treino), eventos
+  sem cluster não atualizam S, h = quantil 0,99 da validação lido nas posições das janelas, teto 1,2h,
+  escore = S no último evento de cada janela de teste. Os dois aparecem em results/baselines.csv;
+  o texto usa a versão por evento e cita a por janela como armadilha.
