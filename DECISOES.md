@@ -11,3 +11,48 @@ Registro de toda mudança no protocolo congelado. Formato: data — o quê — p
   existem só no jets.AOD.120.root têm defeito (8–10% sem cluster) mas nenhum rótulo. Esses eventos
   são removidos de treino, validação e teste (estado desconhecido), como os blocos faltantes < 65500.
   Duplicatas 120 x pequenos são idênticas; fica a cópia do arquivo pequeno.
+- 28/11 — ϵᵢ do ℒ_disp = média de `v_wstd` no treino (dispersão típica da variável), via
+  `eps_disp_scale=1` em `src/losses.py` — com ϵ pequeno o denominador de eta e phi (média ≈ 0)
+  cruza o zero e a razão explode. Fixado sem olhar o teste.
+- 28/11 — no ℒ_calo, argumento de log fora do domínio físico (R̄ > 1 ou desvio < 0 na reconstrução)
+  é cortado em ϵ_c / ϵ_s, e o denominador de q5 usa max(S_Rhad, 0) + ϵ_s — evita NaN; o corte zera
+  o gradiente do ℒ_calo nesses casos, e o ℒ_rec continua puxando. Fixado sem olhar o teste.
+- 28/11 — clamp de sⱼ e s_k em [−6, 6] feito como projeção após o passo do otimizador
+  (`ObjectiveLoss.project_`), não dentro da perda.
+- 28/11 — o modelo usa log nas 9 features `_wstd` antes do z-score (`model_space` e `fit_scaler` em
+  `src/losses.py`; média e desvio no espaço log, só com `X_train`; o `scaler.json` continua sendo o da
+  escala física e o contrato não muda) — `rhad_wstd` tem cauda pesada (mediana 0,51, máx. 13,3 nas
+  janelas de treino, vinda de 143 de 51.312 eventos com cluster de treino + validação com
+  |rhad| > 5), e com z-score direto um resíduo de 0,3σ levava o desvio reconstruído abaixo de 0 e
+  fazia o ℒ_calo dominar (1,47 contra 0,045 do ℒ_rec). Todas as `_wstd` são > 0 no treino e na
+  validação (mínimo 0,0067, weta2). Medido só em treino e validação.
+- 28/11 — desvio reconstruído na escala física = exp(·) da saída no espaço log, sempre > 0. Com isso,
+  o corte da entrada anterior sobre o ℒ_calo só atua em q1/q2 (R̄ > 1), como proteção contra NaN:
+  no treino o máximo é 0,817 (reta) e 0,860 (rphi).
+- 28/11 — ϵᵢ do ℒ_disp passa a ser a média geométrica de `v_wstd` no treino (exp da média no espaço
+  log), que substitui a média aritmética da entrada anterior — é o que sai do scaler no espaço log.
+- 28/11 — γ = 1 mantido: com o log, ruído de 0,3σ dá ℒ_calo = 0,0039 contra ℒ_rec = 0,045. Se a
+  ablação com e sem ℒ_calo der igual, essa escala pequena é a primeira hipótese.
+- 28/11 — a PCA (SPE/T²) usa a mesma transformação do autoencoder (`model_space` e `fit_scaler` de
+  `src/losses.py`), para a comparação ser justa.
+- 28/11 — hiperparâmetros do AE (`src/train.py`, DEFAULTS), fixados antes da primeira rodada completa
+  e sem ajuste olhando o teste: MLP 20→32→8→32→20 (ReLU, latente e saída lineares), Adam, 300 épocas,
+  lote 128, lr 1e-3 para a rede e 1e-3·10 = 1e-2 para sⱼ e s_k, CPU. Robbins–Monro nas últimas 10% das
+  épocas (30), uma passada por época na validação normal em ordem aleatória, lote |B| = 1 (com
+  η_τ = 0,01 fixo, |B| maior limitaria quanto τ consegue subir em 30 épocas), τ₀ = 0. A ablação do
+  Robbins–Monro (quantil 0,99 offline dos escores finais de validação) usa o mesmo modelo de cada run.
+- 28/11 — ablação "AE com MSE simples" = sⱼ fixo em 0 (σⱼ = 1), sem ℒ_disp e ℒ_calo; o escore é
+  max|r_c|.
+- 28/11 — MLflow em SQLite (`mlruns/mlflow.db`) em vez da pasta de arquivos: o MLflow 3.x recusa o
+  backend de arquivos. Continua local e sem servidor.
+- 28/11 — ablações do AE com 10 seeds (0–9) em vez de 3, todas reportadas, sem escolher as melhores.
+  Motivo: com 3 seeds a variação entre seeds (MCC do completo 0,941 / 0,722 / 0,954) é maior que a
+  diferença entre presets. Seed não é hiperparâmetro e não favorece nenhum preset; a decisão foi
+  tomada depois de ver o teste das 3 primeiras seeds, por isso fica registrada aqui antes de rodar.
+  A mesma seed dá a mesma inicialização e a mesma ordem de lotes em todos os presets, então a
+  comparação entre presets é pareada por seed (Wilcoxon ou bootstrap pareado, com a Pessoa C).
+  Métrica principal da ablação: AUC-ROC (mede o escore sem depender de onde o limiar cai); MCC,
+  falso alarme, detecção e latência vão junto. Nenhum critério de seleção ou descarte de seeds
+  (inclusive pela ℒ_total de validação) é aplicado a estes resultados.
+- 28/11 — cada run grava em config.yaml o commit do código (`git_commit`) e se `src/` tinha
+  mudança não commitada (`git_dirty`).
