@@ -1,0 +1,13 @@
+metric,family,comparison,effect,n_seeds,mean_diff,ci95_low,ci95_high,n_positive,p_wilcoxon,p_holm
+auc_roc,principal,rec - mse,variância aprendida,10,0.0143567,0.00727697,0.0220293,9,0.00976562,0.0292969
+auc_roc,principal,rec_disp - rec,ℒ_disp,10,0.000212,-0.00120871,0.001735,7,0.625,0.984375
+auc_roc,principal,full - rec_disp,ℒ_calo,10,-0.0008555,-0.0027117,0.00109702,5,0.492188,0.984375
+mcc,exploratória,rec - mse,variância aprendida,10,0.0698482,0.0038917,0.132377,7,0.105469,
+mcc,exploratória,rec_disp - rec,ℒ_disp,10,0.0299964,0.00141004,0.0710543,6,0.160156,
+mcc,exploratória,full - rec_disp,ℒ_calo,10,-0.0115082,-0.0425068,0.0173942,5,0.556641,
+fa_rate,exploratória,rec - mse,variância aprendida,10,-0.0112478,-0.0221441,8.05e-09,3,0.130859,
+fa_rate,exploratória,rec_disp - rec,ℒ_disp,10,4e-09,-0.00281195,0.00298771,3,1,
+fa_rate,exploratória,full - rec_disp,ℒ_calo,10,0.00386642,0.000527235,0.00738137,7,0.128906,
+det_rate,exploratória,rec - mse,variância aprendida,10,0.0599191,-0.00323861,0.125786,6,0.130859,
+det_rate,exploratória,rec_disp - rec,ℒ_disp,10,0.0317138,0.0008097,0.0759783,6,0.0996094,
+det_rate,exploratória,full - rec_disp,ℒ_calo,10,-0.0095816,-0.0410291,0.0203778,5,0.695312,
