@@ -95,3 +95,17 @@ Registro de toda mudança no protocolo congelado. Formato: data — o quê — p
   na outra). O limite foi fixado antes das runs e não muda agora; o texto deve dizer que essas
   variâncias ficam no limite da projeção e que o peso dessas features no escore (Eq. 16) é definido
   pelo limite, não pelo ótimo σ² = MSE.
+- 01/12 — comparação de representações (`src/representation_compare.py`), definida antes de rodar no
+  teste. Pergunta: o ganho veio da agregação em janelas ou dos métodos? Mesmos métodos e protocolo
+  nas três representações:
+  - **evento:** 10 features por evento (média de cada uma das 9 variáveis sobre os clusters + n_clusters),
+    z-score com o treino; eventos sem cluster ficam com as 9 médias na média do treino (z = 0) e
+    n_clusters = 0 carrega a informação. Split de eventos idêntico ao do build_windows. Avaliação por
+    evento: rótulo de estado, normal limpo (fora dos períodos e a mais de 100 eventos do fim), latência
+    em eventos;
+  - **escore agregado:** o escore por evento suavizado por média móvel causal de 100 eventos (o mesmo W),
+    limiar no quantil 0,99 do escore suavizado da validação, avaliado por evento;
+  - **janela:** as 20 features de janela, no espaço do AE (log nos desvios + z-score), como em baselines.py.
+  - Métodos: PCA (k com 95% da variância do treino; T² e SPE) e ICA (FastICA do scikit-learn, mesmo k
+    da PCA da representação, whiten "unit-variance", random_state 0; escore I² = soma dos quadrados das
+    componentes independentes). Limiar: quantil 0,99 da validação. Sem point adjustment.
